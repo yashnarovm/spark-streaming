@@ -1,0 +1,84 @@
+kafka:
+  bootstrap_servers: "kafka-1:9092,kafka-2:9092,kafka-3:9092"
+  input_topic: "user-events"
+  output_topic: "processed-events"
+  consumer_group: "spark-streaming-group-prod"
+  auto_offset_reset: "latest"
+  enable_auto_commit: false
+  security_protocol: "SASL_SSL"
+  sasl_mechanism: "PLAIN"
+
+spark:
+  app_name: "EventAnalyticsPlatform-Prod"
+  master: "k8s://https://kubernetes.default.svc"
+  checkpoint_location: "s3a://spark-checkpoints/event-analytics"
+  config:
+    spark.sql.streaming.checkpointLocation: "s3a://spark-checkpoints/event-analytics"
+    spark.sql.streaming.schemaInference: true
+    spark.sql.shuffle.partitions: 400
+    spark.sql.streaming.stateStore.providerClass: "org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider"
+    spark.serializer: "org.apache.spark.serializer.KryoSerializer"
+    spark.sql.adaptive.enabled: true
+    spark.sql.adaptive.coalescePartitions.enabled: true
+    spark.dynamicAllocation.enabled: true
+    spark.dynamicAllocation.minExecutors: 5
+    spark.dynamicAllocation.maxExecutors: 50
+    spark.executor.memory: "8g"
+    spark.executor.cores: 4
+    spark.driver.memory: "4g"
+
+processing:
+  watermark_delay: "10 minutes"
+  window_duration: "5 minutes"
+  slide_duration: "1 minute"
+  late_data_threshold: "30 minutes"
+  max_files_per_trigger: 1000
+
+enrichment:
+  redis:
+    host: "redis-cluster"
+    port: 6379
+    db: 0
+    ttl: 3600
+  lookup_cache_size: 50000
+
+ml:
+  model_path: "s3://ml-models/event_classifier.onnx"
+  model_type: "onnx"
+  batch_size: 5000
+  inference_timeout: 5000
+
+sinks:
+  kafka:
+    enabled: true
+    topic: "processed-events"
+  parquet:
+    enabled: true
+    path: "s3a://data-lake/events/parquet"
+    format: "parquet"
+    partition_by: ["date", "hour"]
+  delta:
+    enabled: true
+    path: "s3a://data-lake/events/delta"
+    format: "delta"
+  clickhouse:
+    enabled: true
+    host: "clickhouse-cluster"
+    port: 9000
+    database: "events"
+    table: "processed_events"
+    user: "${CLICKHOUSE_USER}"
+    password: "${CLICKHOUSE_PASSWORD}"
+
+observability:
+  metrics:
+    enabled: true
+    port: 9090
+  logging:
+    level: "INFO"
+    format: "json"
+  tracing:
+    enabled: true
+    service_name: "spark-streaming-platform"
+    endpoint: "http://jaeger:14268/api/traces"
+

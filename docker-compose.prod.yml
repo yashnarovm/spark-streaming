@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  spark-streaming:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: spark-streaming-platform:latest
+    environment:
+      CONFIG_PATH: /app/config/prod.yaml
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS}
+      REDIS_HOST: ${REDIS_HOST}
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    volumes:
+      - spark_checkpoint:/app/checkpoint
+      - spark_output:/app/output
+    ports:
+      - "4040:4040"
+      - "9090:9090"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 8G
+        reservations:
+          cpus: '2'
+          memory: 4G
+
+volumes:
+  spark_checkpoint:
+  spark_output:
+

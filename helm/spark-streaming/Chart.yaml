@@ -1,0 +1,7 @@
+apiVersion: v2
+name: spark-streaming
+description: A Helm chart for Spark Streaming Event Analytics Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+

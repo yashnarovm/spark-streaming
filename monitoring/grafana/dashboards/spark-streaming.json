@@ -1,0 +1,44 @@
+{
+  "dashboard": {
+    "title": "Spark Streaming Platform",
+    "panels": [
+      {
+        "title": "Events Processed",
+        "targets": [
+          {
+            "expr": "rate(events_processed_total[5m])",
+            "legendFormat": "{{event_type}}"
+          }
+        ]
+      },
+      {
+        "title": "Processing Latency",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, event_processing_latency_seconds_bucket)",
+            "legendFormat": "p95"
+          }
+        ]
+      },
+      {
+        "title": "Processing Lag",
+        "targets": [
+          {
+            "expr": "streaming_processing_lag_seconds",
+            "legendFormat": "Lag (seconds)"
+          }
+        ]
+      },
+      {
+        "title": "Throughput",
+        "targets": [
+          {
+            "expr": "events_throughput_per_second",
+            "legendFormat": "Events/sec"
+          }
+        ]
+      }
+    ]
+  }
+}
+

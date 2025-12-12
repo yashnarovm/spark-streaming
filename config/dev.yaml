@@ -1,0 +1,75 @@
+kafka:
+  bootstrap_servers: "localhost:9092"
+  input_topic: "user-events"
+  output_topic: "processed-events"
+  consumer_group: "spark-streaming-group"
+  auto_offset_reset: "earliest"
+  enable_auto_commit: false
+
+spark:
+  app_name: "EventAnalyticsPlatform"
+  master: "local[*]"
+  checkpoint_location: "./checkpoint"
+  config:
+    spark.sql.streaming.checkpointLocation: "./checkpoint"
+    spark.sql.streaming.schemaInference: true
+    spark.sql.shuffle.partitions: 200
+    spark.sql.streaming.stateStore.providerClass: "org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider"
+    spark.serializer: "org.apache.spark.serializer.KryoSerializer"
+    spark.sql.adaptive.enabled: true
+    spark.sql.adaptive.coalescePartitions.enabled: true
+
+processing:
+  watermark_delay: "10 minutes"
+  window_duration: "5 minutes"
+  slide_duration: "1 minute"
+  late_data_threshold: "30 minutes"
+  max_files_per_trigger: 1000
+
+enrichment:
+  redis:
+    host: "localhost"
+    port: 6379
+    db: 0
+    ttl: 3600
+  lookup_cache_size: 10000
+
+ml:
+  model_path: "./models/event_classifier.onnx"
+  model_type: "onnx"
+  batch_size: 1000
+  inference_timeout: 5000
+
+sinks:
+  kafka:
+    enabled: true
+    topic: "processed-events"
+  parquet:
+    enabled: true
+    path: "./output/parquet"
+    format: "parquet"
+    partition_by: ["date", "hour"]
+  delta:
+    enabled: true
+    path: "./output/delta"
+    format: "delta"
+  clickhouse:
+    enabled: true
+    host: "localhost"
+    port: 9000
+    database: "events"
+    table: "processed_events"
+    user: "default"
+    password: ""
+
+observability:
+  metrics:
+    enabled: true
+    port: 9090
+  logging:
+    level: "INFO"
+    format: "json"
+  tracing:
+    enabled: true
+    service_name: "spark-streaming-platform"
+

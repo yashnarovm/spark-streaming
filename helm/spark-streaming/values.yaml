@@ -1,0 +1,50 @@
+replicaCount: 1
+
+image:
+  repository: spark-streaming-platform
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+config:
+  kafka:
+    bootstrap_servers: "kafka-1:9092,kafka-2:9092,kafka-3:9092"
+    input_topic: "user-events"
+    output_topic: "processed-events"
+    consumer_group: "spark-streaming-group"
+  
+  spark:
+    app_name: "EventAnalyticsPlatform"
+    checkpoint_location: "s3a://spark-checkpoints/event-analytics"
+  
+  sinks:
+    kafka:
+      enabled: true
+    parquet:
+      enabled: true
+      path: "s3a://data-lake/events/parquet"
+    delta:
+      enabled: true
+      path: "s3a://data-lake/events/delta"
+    clickhouse:
+      enabled: true
+      host: "clickhouse-cluster"
+      database: "events"
+      table: "processed_events"
+
+resources:
+  limits:
+    cpu: 4
+    memory: 8Gi
+  requests:
+    cpu: 2
+    memory: 4Gi
+
+service:
+  type: ClusterIP
+  port: 4040
+
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s
+

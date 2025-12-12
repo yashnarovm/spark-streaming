@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "spark-streaming.fullname" . }}
+  labels:
+    {{- include "spark-streaming.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "spark-streaming.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "spark-streaming.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - name: spark-streaming
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        env:
+        - name: CONFIG_PATH
+          value: "/app/config/prod.yaml"
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: {{ .Values.config.kafka.bootstrap_servers | quote }}
+        - name: CLICKHOUSE_HOST
+          value: {{ .Values.config.clickhouse.host | quote }}
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        ports:
+        - containerPort: 4040
+          name: spark-ui
+        - containerPort: 9090
+          name: metrics
+        volumeMounts:
+        - name: config
+          mountPath: /app/config
+        - name: checkpoint
+          mountPath: /app/checkpoint
+      volumes:
+      - name: config
+        configMap:
+          name: {{ include "spark-streaming.fullname" . }}-config
+      - name: checkpoint
+        persistentVolumeClaim:
+          claimName: {{ include "spark-streaming.fullname" . }}-checkpoint
+
