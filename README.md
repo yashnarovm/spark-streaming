@@ -1,5 +1,5 @@
 # Real-Time Event Analytics Platform
-
+123
 End-to-end streaming analytics platform built on Apache Spark Structured Streaming + Kafka for real-time user event processing.
 
 ## Architecture
